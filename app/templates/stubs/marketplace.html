@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}Circular Marketplace{% endblock %}
+{% block content %}
+
+<div class="mb-6 flex items-start justify-between">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900">Circular Marketplace</h1>
+    <p class="text-gray-500 text-sm mt-1">Buy and sell second-hand goods — keeping items out of landfill.</p>
+  </div>
+  {% if role == 'citizen' %}
+  <a href="{{ url_for('stubs.new_listing_form') }}"
+     class="bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
+    + Sell an Item
+  </a>
+  {% endif %}
+</div>
+
+<div class="grid grid-cols-3 gap-4 mb-8">
+  <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+    <p class="text-xs text-gray-500 uppercase tracking-wide font-medium">Active Listings</p>
+    <p class="text-3xl font-bold text-sky-600 mt-1">{{ stats.active }}</p>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+    <p class="text-xs text-gray-500 uppercase tracking-wide font-medium">Items Sold</p>
+    <p class="text-3xl font-bold text-emerald-700 mt-1">{{ stats.sold }}</p>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+    <p class="text-xs text-gray-500 uppercase tracking-wide font-medium">Active Market Value</p>
+    <p class="text-2xl font-bold text-gray-700 mt-1">PKR {{ '{:,.0f}'.format(stats.active_value_pkr) }}</p>
+  </div>
+</div>
+
+{% if role == 'citizen' %}
+  {# My listings section #}
+  {% set my_listings = listings | selectattr('seller_id', 'equalto', viewer_id) | list %}
+  {% if my_listings %}
+  <div class="mb-8">
+    <h2 class="text-base font-semibold text-gray-700 mb-3">My Listings</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {% for item in my_listings %}
+      <div id="listing-{{ item.listing_id }}" class="bg-white rounded-xl border-2 border-emerald-200 shadow-sm p-5 flex flex-col">
+        {% include 'stubs/_listing_body.html' %}
+        {% if item.status == 'active' %}
+        <form hx-post="{{ url_for('stubs.remove_listing', listing_id=item.listing_id) }}"
+              hx-target="#listing-{{ item.listing_id }}"
+              hx-swap="outerHTML"
+              class="mt-auto pt-3 border-t border-gray-100">
+          <button type="submit"
+                  onclick="return confirm('Remove this listing?')"
+                  class="w-full text-red-500 hover:text-red-700 text-xs font-medium py-1.5 rounded border border-red-200 hover:border-red-400 transition">
+            Remove Listing
+          </button>
+        </form>
+        {% elif item.status == 'sold' %}
+        <div class="mt-auto pt-3 border-t border-gray-100 text-center text-xs text-gray-400">
+          Sold to {{ item.buyer_name or 'a buyer' }}
+        </div>
+        {% else %}
+        <div class="mt-auto pt-3 border-t border-gray-100 text-center text-xs text-gray-400">Removed</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <h2 class="text-base font-semibold text-gray-700 mb-3">Available Items</h2>
+{% endif %}
+
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+  {% for item in listings %}
+  {% if role != 'citizen' or item.seller_id != viewer_id %}
+  <div id="listing-{{ item.listing_id }}" class="bg-white rounded-xl border border-gray-100 shadow-sm p-5 flex flex-col">
+    {% include 'stubs/_listing_body.html' %}
+
+    {% if role == 'citizen' and item.status == 'active' %}
+    <form hx-post="{{ url_for('stubs.buy_listing', listing_id=item.listing_id) }}"
+          hx-target="#listing-{{ item.listing_id }}"
+          hx-swap="outerHTML"
+          class="mt-auto pt-3 border-t border-gray-100">
+      <button type="submit"
+              class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold
+                     py-2 rounded-lg transition">
+        Buy — PKR {{ '{:,.0f}'.format(item.price_pkr) }}
+      </button>
+    </form>
+    {% elif item.status == 'sold' %}
+    <div class="mt-auto pt-3 border-t border-gray-100 text-center">
+      <span class="text-xs text-gray-400">Sold{% if item.buyer_name %} to {{ item.buyer_name }}{% endif %}</span>
+    </div>
+    {% elif item.status == 'removed' %}
+    <div class="mt-auto pt-3 border-t border-gray-100 text-center">
+      <span class="text-xs text-gray-300">Removed</span>
+    </div>
+    {% else %}
+    <div class="mt-auto pt-3 border-t border-gray-100 text-center text-xs text-gray-400">
+      Browse only
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% endfor %}
+</div>
+
+{% endblock %}

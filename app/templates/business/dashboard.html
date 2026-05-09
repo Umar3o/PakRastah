@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+{% block title %}{{ business.name }}{% endblock %}
+{% block content %}
+
+<div class="mb-6 flex items-start justify-between">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900">{{ business.name }}</h1>
+    <p class="text-gray-500 text-sm mt-1">{{ business.city }} · {{ business.category.replace('_',' ')|capitalize }} · Reg: {{ business.registration_number }}</p>
+  </div>
+  <a href="{{ url_for('business.new_event_form') }}"
+     class="bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
+    + Log Waste Pickup
+  </a>
+</div>
+
+{# Diversion metric + status cards #}
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+  {# Diversion ratio #}
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+    <p class="text-xs text-gray-500 uppercase tracking-wide font-medium">90-Day Diversion Ratio</p>
+    {% if metrics %}
+      {% set pct = (metrics.diversion_ratio * 100)|round(1) %}
+      <p class="text-4xl font-bold mt-2
+        {% if pct >= 75 %}text-emerald-600{% elif pct >= 60 %}text-yellow-600{% else %}text-red-500{% endif %}">
+        {{ pct }}%
+      </p>
+      <div class="mt-3 bg-gray-100 rounded-full h-2">
+        <div class="h-2 rounded-full
+          {% if pct >= 75 %}bg-emerald-500{% elif pct >= 60 %}bg-yellow-400{% else %}bg-red-400{% endif %}"
+          style="width: {{ [pct, 100]|min }}%"></div>
+      </div>
+      <p class="text-xs text-gray-400 mt-2">
+        {{ '{:,.0f}'.format(metrics.diverted_tonnage_90d) }} / {{ '{:,.0f}'.format(metrics.total_tonnage_90d) }} kg diverted
+      </p>
+      <p class="text-xs text-gray-400">Updated {{ metrics.last_updated.strftime('%d %b %Y, %H:%M') if metrics.last_updated else '—' }}</p>
+    {% else %}
+      <p class="text-2xl font-bold text-gray-300 mt-2">No data</p>
+      <p class="text-xs text-gray-400 mt-2">Log a waste event to start tracking.</p>
+    {% endif %}
+  </div>
+
+  {# Certification status #}
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+    <p class="text-xs text-gray-500 uppercase tracking-wide font-medium">Certification Status</p>
+    {% if cert %}
+      <div class="mt-2 flex items-center gap-2">
+        <span class="text-2xl font-bold
+          {% if cert.tier == 'gold'   %}text-yellow-600
+          {% elif cert.tier == 'silver'%}text-gray-600
+          {% else                      %}text-orange-600{% endif %}">
+          {{ cert.tier|capitalize }}
+        </span>
+        <span class="bg-green-100 text-green-800 text-xs font-medium px-2 py-0.5 rounded">Approved</span>
+      </div>
+      <p class="text-xs text-gray-500 mt-2">Cert #{{ cert.cert_number }}</p>
+      <p class="text-xs text-gray-400">Valid until {{ cert.expiry_date.strftime('%d %b %Y') if cert.expiry_date else '—' }}</p>
+    {% elif queue_entry %}
+      <div class="mt-2">
+        <span class="inline-block bg-amber-100 text-amber-800 text-sm font-semibold px-3 py-1 rounded-full">
+          {% if queue_entry.status == 'eligible_for_review' %}Eligible for Review
+          {% else %}Under Review{% endif %}
+        </span>
+        <p class="text-xs text-gray-500 mt-2">
+          Submitted {{ queue_entry.submitted_at.strftime('%d %b %Y') if queue_entry.submitted_at else '—' }}
+        </p>
+        {% if queue_entry.tier %}
+        <p class="text-xs text-gray-400">Expected tier:
+          <span class="font-medium text-gray-600">{{ queue_entry.tier|capitalize }}</span>
+        </p>
+        {% endif %}
+      </div>
+    {% else %}
+      <p class="text-sm text-gray-400 mt-3">
+        {% if metrics and metrics.diversion_ratio < 0.6 %}
+          Diversion ratio below 60% threshold.
+          <br><span class="text-red-400 font-medium">Not eligible for certification.</span>
+        {% else %}
+          No active certification.
+        {% endif %}
+      </p>
+    {% endif %}
+  </div>
+
+  {# 30-day projected credit #}
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+    <p class="text-xs text-gray-500 uppercase tracking-wide font-medium">Projected Monthly Credit</p>
+    {% if metrics and cert %}
+      {% set ratio = metrics.diversion_ratio %}
+      {% set rate  = 1200 if ratio >= 0.9 else (800 if ratio >= 0.75 else 500) %}
+      {% set projected = (metrics.diverted_tonnage_30d / 1000 * rate)|round(2) %}
+      <p class="text-2xl font-bold text-emerald-700 mt-2">PKR {{ '{:,.0f}'.format(projected) }}</p>
+      <p class="text-xs text-gray-400 mt-1">
+        {{ '{:,.0f}'.format(metrics.diverted_tonnage_30d) }} kg diverted (30d) × PKR {{ rate }}/tonne
+      </p>
+    {% elif queue_entry and metrics %}
+      {% set ratio = metrics.diversion_ratio %}
+      {% set rate  = 1200 if ratio >= 0.9 else (800 if ratio >= 0.75 else 500) %}
+      {% set projected = (metrics.diverted_tonnage_30d / 1000 * rate)|round(2) %}
+      <p class="text-xl font-bold text-amber-600 mt-2">PKR {{ '{:,.0f}'.format(projected) }}</p>
+      <p class="text-xs text-gray-400 mt-1">Estimated — pending approval</p>
+    {% else %}
+      <p class="text-xl text-gray-300 mt-2">—</p>
+      <p class="text-xs text-gray-400 mt-1">Requires active certification</p>
+    {% endif %}
+  </div>
+</div>
+
+{# Tax credits history #}
+{% if tax_credits %}
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mb-8">
+  <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+    <h2 class="font-semibold text-gray-800">Tax Credits</h2>
+    <span class="text-xs text-gray-400">{{ tax_credits|length }} record(s)</span>
+  </div>
+  <table class="w-full text-sm">
+    <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide">
+      <tr>
+        <th class="px-4 py-3 text-left">Date</th>
+        <th class="px-4 py-3 text-left">Cert #</th>
+        <th class="px-4 py-3 text-center">Tier</th>
+        <th class="px-4 py-3 text-right">Diverted (kg)</th>
+        <th class="px-4 py-3 text-right">Rate / tonne</th>
+        <th class="px-4 py-3 text-right">Amount (PKR)</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-50">
+      {% for tc in tax_credits %}
+      <tr class="hover:bg-gray-50">
+        <td class="px-4 py-3 text-gray-600">{{ tc.calculation_date.strftime('%d %b %Y') if tc.calculation_date else '—' }}</td>
+        <td class="px-4 py-3 text-gray-500 font-mono text-xs">{{ tc.cert_number or '—' }}</td>
+        <td class="px-4 py-3 text-center">
+          <span class="px-2 py-0.5 rounded text-xs font-medium
+            {% if tc.tier == 'gold'   %}bg-yellow-100 text-yellow-800
+            {% elif tc.tier == 'silver'%}bg-gray-100   text-gray-700
+            {% else                    %}bg-orange-100 text-orange-700{% endif %}">
+            {{ tc.tier|capitalize }}
+          </span>
+        </td>
+        <td class="px-4 py-3 text-right">{{ '{:,.1f}'.format(tc.diverted_tonnage) }}</td>
+        <td class="px-4 py-3 text-right">{{ tc.rate_per_tonne_pkr }}</td>
+        <td class="px-4 py-3 text-right font-semibold text-emerald-700">
+          {{ '{:,.2f}'.format(tc.amount_pkr) }}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot class="bg-gray-50 border-t border-gray-200">
+      <tr>
+        <td colspan="5" class="px-4 py-3 text-right text-sm font-semibold text-gray-700">Total</td>
+        <td class="px-4 py-3 text-right font-bold text-emerald-700">
+          PKR {{ '{:,.2f}'.format(tax_credits|sum(attribute='amount_pkr')) }}
+        </td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+{% endif %}
+
+{# Waste events log #}
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+  <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+    <h2 class="font-semibold text-gray-800">Recent Waste Events</h2>
+    <a href="{{ url_for('business.new_event_form') }}"
+       class="text-xs text-emerald-700 hover:underline font-medium">+ Log new pickup</a>
+  </div>
+  {% if events %}
+  <table class="w-full text-sm">
+    <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide">
+      <tr>
+        <th class="px-4 py-3 text-left">Date</th>
+        <th class="px-4 py-3 text-left">Waste Type</th>
+        <th class="px-4 py-3 text-right">Input (kg)</th>
+        <th class="px-4 py-3 text-right">Recovered (kg)</th>
+        <th class="px-4 py-3 text-left">Output Type</th>
+        <th class="px-4 py-3 text-left">Facility</th>
+        <th class="px-4 py-3 text-center">Status</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-50">
+      {% for ev in events %}
+      <tr class="hover:bg-gray-50">
+        <td class="px-4 py-3 text-gray-600">{{ ev.event_date.strftime('%d %b %Y') if ev.event_date else '—' }}</td>
+        <td class="px-4 py-3 text-gray-700 capitalize">{{ ev.waste_type }}</td>
+        <td class="px-4 py-3 text-right text-gray-700">{{ ev.tonnage }}</td>
+        <td class="px-4 py-3 text-right {% if ev.recovered_tonnage %}text-emerald-700 font-medium{% else %}text-gray-300{% endif %}">
+          {{ ev.recovered_tonnage or '—' }}
+        </td>
+        <td class="px-4 py-3 text-gray-500 text-xs">{{ ev.output_type.replace('_',' ')|capitalize if ev.output_type else '—' }}</td>
+        <td class="px-4 py-3 text-gray-500 text-xs">{{ ev.facility_name or '—' }}</td>
+        <td class="px-4 py-3 text-center">
+          <span class="inline-block px-2 py-0.5 rounded text-xs font-medium
+            {% if ev.status == 'processed' %}bg-green-100 text-green-700
+            {% elif ev.status == 'received' %}bg-blue-100 text-blue-700
+            {% else %}bg-gray-100 text-gray-600{% endif %}">
+            {{ ev.status|capitalize }}
+          </span>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="px-6 py-10 text-center text-gray-400">
+    No waste events yet. <a href="{{ url_for('business.new_event_form') }}" class="text-emerald-600 hover:underline">Log your first pickup.</a>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

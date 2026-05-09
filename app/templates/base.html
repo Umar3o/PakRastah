@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}PakRastah{% endblock %} — Waste Management Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12" integrity="sha384-SKyTFkHLkpFoIGGcmB3JkCMJWCKNAoNpDTv39ETdMBRGAdOXoFHAlMgJIzOJNKI" crossorigin="anonymous"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: { colors: { brand: { DEFAULT: '#065f46', light: '#d1fae5', dark: '#022c22' } } } }
+    }
+  </script>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans">
+
+  {% if session.user_id %}
+  <nav class="bg-emerald-900 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 flex items-center justify-between h-14">
+      <a href="/" class="font-bold text-lg tracking-tight flex items-center gap-2">
+        <span class="text-emerald-300">&#9851;</span> PakRastah
+      </a>
+      <div class="flex items-center gap-4 text-sm">
+        {% set role = session.get('role') %}
+        {% if role == 'admin' %}
+          <a href="{{ url_for('admin.dashboard') }}"   class="hover:text-emerald-300 transition">Dashboard</a>
+          <a href="{{ url_for('stubs.food_rescue') }}" class="hover:text-emerald-300 transition">Food Rescue</a>
+          <a href="{{ url_for('stubs.marketplace') }}" class="hover:text-emerald-300 transition">Marketplace</a>
+        {% elif role == 'business' %}
+          <a href="{{ url_for('business.dashboard') }}"       class="hover:text-emerald-300 transition">Dashboard</a>
+          <a href="{{ url_for('business.new_event_form') }}"  class="hover:text-emerald-300 transition">Log Pickup</a>
+        {% elif role == 'facility' %}
+          <a href="{{ url_for('facility.dashboard') }}"  class="hover:text-emerald-300 transition">Dashboard</a>
+          <a href="{{ url_for('facility.process_form') }}" class="hover:text-emerald-300 transition">Log Output</a>
+        {% elif role == 'auditor' %}
+          <a href="{{ url_for('auditor.queue') }}"     class="hover:text-emerald-300 transition">Cert Queue</a>
+          <a href="{{ url_for('stubs.food_rescue') }}" class="hover:text-emerald-300 transition">Food Rescue</a>
+          <a href="{{ url_for('stubs.marketplace') }}" class="hover:text-emerald-300 transition">Marketplace</a>
+        {% elif role == 'citizen' %}
+          <a href="{{ url_for('stubs.marketplace') }}"     class="hover:text-emerald-300 transition">Browse</a>
+          <a href="{{ url_for('stubs.new_listing_form') }}" class="hover:text-emerald-300 transition">+ Sell Item</a>
+        {% endif %}
+        <span class="border-l border-emerald-700 pl-4 text-emerald-300 text-xs">
+          {{ session.full_name }}
+          <span class="bg-emerald-700 rounded px-1.5 py-0.5 ml-1">{{ role }}</span>
+        </span>
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <button type="submit" class="text-xs text-red-300 hover:text-red-100 transition">Logout</button>
+        </form>
+      </div>
+    </div>
+  </nav>
+  {% endif %}
+
+  <main class="max-w-7xl mx-auto px-4 py-6">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="mb-4 px-4 py-3 rounded-lg text-sm font-medium
+            {% if category == 'success' %}bg-green-100 text-green-800 border border-green-300
+            {% elif category == 'danger'  %}bg-red-100   text-red-800   border border-red-300
+            {% elif category == 'warning' %}bg-yellow-100 text-yellow-800 border border-yellow-300
+            {% else %}bg-blue-100 text-blue-800 border border-blue-300{% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+</body>
+</html>

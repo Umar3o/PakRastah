@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+
+<div class="mb-6">
+  <h1 class="text-2xl font-bold text-gray-900">Admin Dashboard</h1>
+  <p class="text-gray-500 text-sm mt-1">Platform-wide overview — live counts from the waste ledger</p>
+</div>
+
+{# Stat cards #}
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+  {% set cards = [
+    ('Registered Businesses',  counts.businesses,      'emerald'),
+    ('Waste Events (All Time)', counts.waste_events,   'blue'),
+    ('Active Certifications',  counts.active_certs,    'violet'),
+    ('Pending Reviews',        counts.pending_reviews, 'amber'),
+  ] %}
+  {% for label, value, color in cards %}
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+    <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">{{ label }}</p>
+    <p class="text-3xl font-bold text-{{ color }}-700 mt-1">{{ value }}</p>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+    <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Total Tax Credits Issued</p>
+    <p class="text-2xl font-bold text-emerald-700 mt-1">PKR {{ '{:,.0f}'.format(counts.total_credits_pkr) }}</p>
+  </div>
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+    <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Food Rescue Donations</p>
+    <p class="text-2xl font-bold text-orange-600 mt-1">{{ counts.food_donations }}</p>
+    <a href="{{ url_for('stubs.food_rescue') }}" class="text-xs text-emerald-600 hover:underline mt-1 block">View portal →</a>
+  </div>
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+    <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Active Marketplace Listings</p>
+    <p class="text-2xl font-bold text-sky-600 mt-1">{{ counts.active_listings }}</p>
+    <a href="{{ url_for('stubs.marketplace') }}" class="text-xs text-emerald-600 hover:underline mt-1 block">View listings →</a>
+  </div>
+</div>
+
+{# Pending review queue #}
+{% if queue %}
+<div class="bg-amber-50 border border-amber-200 rounded-xl p-5 mb-8">
+  <h2 class="text-sm font-semibold text-amber-800 mb-3">⚠ Certification Queue — Awaiting Review</h2>
+  <div class="space-y-2">
+    {% for q in queue %}
+    <div class="flex items-center justify-between text-sm bg-white rounded-lg px-4 py-2.5 border border-amber-100">
+      <span class="font-medium text-gray-800">{{ q.name }}</span>
+      <span class="text-gray-500">{{ q.city }}</span>
+      <span class="px-2 py-0.5 rounded text-xs font-medium
+        {% if q.tier == 'gold' %}bg-yellow-100 text-yellow-800
+        {% elif q.tier == 'silver' %}bg-gray-100 text-gray-700
+        {% else %}bg-orange-100 text-orange-700{% endif %}">
+        {{ q.tier or '—' }}
+      </span>
+      <span class="text-xs text-gray-400">{{ q.submitted_at.strftime('%d %b %Y') if q.submitted_at else '—' }}</span>
+      <a href="{{ url_for('auditor.queue') }}"
+         class="text-xs text-emerald-700 font-medium hover:underline">Review →</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{# Monthly sustainability report — 4-table join output #}
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+  <div class="px-6 py-4 border-b border-gray-100">
+    <h2 class="font-semibold text-gray-800">Monthly Sustainability Report</h2>
+    <p class="text-xs text-gray-400 mt-0.5">
+      4-table join: businesses ⟶ waste_events (INNER) ⟵ processing_facilities,
+      LEFT JOIN certifications, LEFT JOIN tax_credits
+    </p>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide">
+        <tr>
+          <th class="px-4 py-3 text-left">Business</th>
+          <th class="px-4 py-3 text-left">City</th>
+          <th class="px-4 py-3 text-left">Category</th>
+          <th class="px-4 py-3 text-right">Events</th>
+          <th class="px-4 py-3 text-right">Tonnage (kg)</th>
+          <th class="px-4 py-3 text-right">Diversion %</th>
+          <th class="px-4 py-3 text-center">Cert Tier</th>
+          <th class="px-4 py-3 text-right">Credits (PKR)</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        {% for row in report %}
+        <tr class="hover:bg-gray-50 transition">
+          <td class="px-4 py-3 font-medium text-gray-900">{{ row.business_name }}</td>
+          <td class="px-4 py-3 text-gray-600">{{ row.city }}</td>
+          <td class="px-4 py-3 text-gray-500 capitalize">{{ row.category.replace('_',' ') }}</td>
+          <td class="px-4 py-3 text-right text-gray-700">{{ row.total_events }}</td>
+          <td class="px-4 py-3 text-right text-gray-700">{{ '{:,.0f}'.format(row.total_tonnage_kg) }}</td>
+          <td class="px-4 py-3 text-right">
+            <span class="font-semibold
+              {% if row.diversion_pct >= 75 %}text-emerald-700
+              {% elif row.diversion_pct >= 60 %}text-yellow-700
+              {% else %}text-red-600{% endif %}">
+              {{ row.diversion_pct }}%
+            </span>
+          </td>
+          <td class="px-4 py-3 text-center">
+            {% if row.cert_tier %}
+              <span class="inline-block px-2 py-0.5 rounded text-xs font-medium
+                {% if row.cert_tier == 'gold'   %}bg-yellow-100 text-yellow-800
+                {% elif row.cert_tier == 'silver'%}bg-gray-100   text-gray-700
+                {% else                          %}bg-orange-100 text-orange-700{% endif %}">
+                {{ row.cert_tier|capitalize }}
+              </span>
+            {% else %}
+              <span class="text-gray-300 text-xs">—</span>
+            {% endif %}
+          </td>
+          <td class="px-4 py-3 text-right text-gray-700">
+            {% if row.total_credits_pkr > 0 %}
+              PKR {{ '{:,.0f}'.format(row.total_credits_pkr) }}
+            {% else %}
+              <span class="text-gray-300">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
