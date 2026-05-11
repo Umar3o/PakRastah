@@ -27,3 +27,6 @@ CREATE INDEX idx_food_donations_charity_date ON food_donations(charity_id, donat
 
 -- Tax credits per business (business dashboard)
 CREATE INDEX idx_tax_credits_business ON tax_credits(business_id, calculation_date DESC);
+
+-- Wallet transaction history per user
+CREATE INDEX idx_wallet_txns_user ON wallet_transactions(user_id, created_at DESC);

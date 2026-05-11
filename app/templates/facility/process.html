@@ -4,81 +4,82 @@
 
 <div class="max-w-lg mx-auto">
   <div class="mb-6">
-    <a href="{{ url_for('facility.dashboard') }}" class="text-sm text-emerald-700 hover:underline">← Back to dashboard</a>
-    <h1 class="text-2xl font-bold text-gray-900 mt-2">Log Processing Output</h1>
+    <a href="{{ url_for('facility.dashboard') }}" class="text-sm text-emerald-400 hover:underline">← Back to dashboard</a>
+    <h1 class="text-2xl font-bold text-gray-100 mt-2">Log Processing Output</h1>
     <p class="text-gray-500 text-sm mt-1">
       Submitting this form fires Trigger 1 and recomputes the business's diversion ratio.
     </p>
   </div>
 
-  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+  <div class="bg-[#151929] rounded-xl border border-gray-800 p-6">
     <form method="post" action="{{ url_for('facility.create_output') }}" class="space-y-5">
 
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Waste Event</label>
+        <label class="block text-sm font-medium text-gray-300 mb-1">Waste Event</label>
         <select name="event_id" id="event_select" required
-                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm
+                class="w-full bg-[#0f1222] border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200
                        focus:outline-none focus:ring-2 focus:ring-emerald-500">
-          <option value="">Select an unprocessed event…</option>
+          <option value="" class="bg-[#0f1222]">Select an unprocessed event…</option>
           {% for ev in unprocessed %}
           <option value="{{ ev.event_id }}"
                   data-tonnage="{{ ev.tonnage }}"
+                  class="bg-[#0f1222]"
                   {% if request.args.get('event_id') == ev.event_id|string %}selected{% endif %}>
             #{{ ev.event_id }} — {{ ev.business_name }} — {{ ev.event_date.strftime('%d %b %Y') if ev.event_date else '' }}
             ({{ ev.tonnage }} kg {{ ev.waste_type }})
           </option>
           {% endfor %}
         </select>
-        <p id="tonnage-hint" class="text-xs text-gray-400 mt-1 hidden">Input tonnage: <span id="tonnage-val"></span> kg</p>
+        <p id="tonnage-hint" class="text-xs text-gray-600 mt-1 hidden">Input tonnage: <span id="tonnage-val" class="text-gray-400"></span> kg</p>
       </div>
 
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          Recovered Tonnage <span class="text-gray-400 font-normal">(kg)</span>
+        <label class="block text-sm font-medium text-gray-300 mb-1">
+          Recovered Tonnage <span class="text-gray-600 font-normal">(kg)</span>
         </label>
         <input type="number" name="recovered_tonnage" id="recovered_input"
                required min="0.001" step="0.001"
                placeholder="e.g. 280.0"
-               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm
-                      focus:outline-none focus:ring-2 focus:ring-emerald-500">
-        <p class="text-xs text-gray-400 mt-1">Cannot exceed input tonnage.</p>
+               class="w-full bg-[#0f1222] border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200
+                      placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        <p class="text-xs text-gray-600 mt-1">Cannot exceed input tonnage.</p>
       </div>
 
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Output Type</label>
+        <label class="block text-sm font-medium text-gray-300 mb-1">Output Type</label>
         <select name="output_type" required
-                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm
+                class="w-full bg-[#0f1222] border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200
                        focus:outline-none focus:ring-2 focus:ring-emerald-500">
-          <option value="">Select…</option>
-          <option value="recycled">Recycled</option>
-          <option value="composted">Composted</option>
-          <option value="reused">Reused</option>
-          <option value="energy_recovery">Energy Recovery</option>
+          <option value="" class="bg-[#0f1222]">Select…</option>
+          <option value="recycled" class="bg-[#0f1222]">Recycled</option>
+          <option value="composted" class="bg-[#0f1222]">Composted</option>
+          <option value="reused" class="bg-[#0f1222]">Reused</option>
+          <option value="energy_recovery" class="bg-[#0f1222]">Energy Recovery</option>
         </select>
       </div>
 
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Processing Date</label>
+        <label class="block text-sm font-medium text-gray-300 mb-1">Processing Date</label>
         <input type="date" name="processed_date" required
-               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm
+               class="w-full bg-[#0f1222] border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200
                       focus:outline-none focus:ring-2 focus:ring-emerald-500">
       </div>
 
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Notes <span class="text-gray-400 font-normal">(optional)</span></label>
+        <label class="block text-sm font-medium text-gray-300 mb-1">Notes <span class="text-gray-600 font-normal">(optional)</span></label>
         <textarea name="notes" rows="2"
-                  class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm
-                         focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                  class="w-full bg-[#0f1222] border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200
+                         placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
       </div>
 
       <div class="pt-2 flex gap-3">
         <button type="submit"
-                class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold
+                class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold
                        py-2.5 rounded-lg text-sm transition">
           Log Output
         </button>
         <a href="{{ url_for('facility.dashboard') }}"
-           class="flex-1 text-center border border-gray-300 text-gray-600 hover:bg-gray-50
+           class="flex-1 text-center border border-gray-700 text-gray-400 hover:bg-gray-800
                   font-medium py-2.5 rounded-lg text-sm transition">
           Cancel
         </a>

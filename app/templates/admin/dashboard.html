@@ -3,79 +3,145 @@
 {% block content %}
 
 <div class="mb-6">
-  <h1 class="text-2xl font-bold text-gray-900">Admin Dashboard</h1>
+  <h1 class="text-2xl font-bold text-gray-100">Admin Dashboard</h1>
   <p class="text-gray-500 text-sm mt-1">Platform-wide overview — live counts from the waste ledger</p>
 </div>
 
 {# Stat cards #}
-<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-  {% set cards = [
-    ('Registered Businesses',  counts.businesses,      'emerald'),
-    ('Waste Events (All Time)', counts.waste_events,   'blue'),
-    ('Active Certifications',  counts.active_certs,    'violet'),
-    ('Pending Reviews',        counts.pending_reviews, 'amber'),
-  ] %}
-  {% for label, value, color in cards %}
-  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
-    <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">{{ label }}</p>
-    <p class="text-3xl font-bold text-{{ color }}-700 mt-1">{{ value }}</p>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+
+  <div class="bg-[#151929] rounded-xl border border-gray-800 p-5 flex items-center justify-between">
+    <div>
+      <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Businesses</p>
+      <p class="text-3xl font-bold text-gray-100 mt-1">{{ counts.businesses }}</p>
+    </div>
+    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center flex-shrink-0">
+      <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+      </svg>
+    </div>
   </div>
-  {% endfor %}
+
+  <div class="bg-[#151929] rounded-xl border border-gray-800 p-5 flex items-center justify-between">
+    <div>
+      <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Waste Events</p>
+      <p class="text-3xl font-bold text-gray-100 mt-1">{{ counts.waste_events }}</p>
+    </div>
+    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center flex-shrink-0">
+      <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="bg-[#151929] rounded-xl border border-gray-800 p-5 flex items-center justify-between">
+    <div>
+      <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Active Certs</p>
+      <p class="text-3xl font-bold text-gray-100 mt-1">{{ counts.active_certs }}</p>
+    </div>
+    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-400 to-violet-600 flex items-center justify-center flex-shrink-0">
+      <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="bg-[#151929] rounded-xl border border-gray-800 p-5 flex items-center justify-between">
+    <div>
+      <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Pending Reviews</p>
+      <p class="text-3xl font-bold text-gray-100 mt-1">{{ counts.pending_reviews }}</p>
+    </div>
+    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center flex-shrink-0">
+      <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+    </div>
+  </div>
+
 </div>
 
-<div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
-  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
-    <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Total Tax Credits Issued</p>
-    <p class="text-2xl font-bold text-emerald-700 mt-1">PKR {{ '{:,.0f}'.format(counts.total_credits_pkr) }}</p>
+<div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+
+  <div class="bg-[#151929] rounded-xl border border-gray-800 p-5 flex items-center justify-between">
+    <div>
+      <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Tax Credits Issued</p>
+      <p class="text-xl font-bold text-emerald-400 mt-1">PKR {{ '{:,.0f}'.format(counts.total_credits_pkr) }}</p>
+    </div>
+    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0">
+      <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+    </div>
   </div>
-  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
-    <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Food Rescue Donations</p>
-    <p class="text-2xl font-bold text-orange-600 mt-1">{{ counts.food_donations }}</p>
-    <a href="{{ url_for('stubs.food_rescue') }}" class="text-xs text-emerald-600 hover:underline mt-1 block">View portal →</a>
+
+  <div class="bg-[#151929] rounded-xl border border-gray-800 p-5 flex items-center justify-between">
+    <div>
+      <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Food Donations</p>
+      <p class="text-3xl font-bold text-orange-400 mt-1">{{ counts.food_donations }}</p>
+      <a href="{{ url_for('stubs.food_rescue') }}" class="text-xs text-gray-600 hover:text-emerald-400 mt-1 block transition">View portal →</a>
+    </div>
+    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center flex-shrink-0">
+      <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+      </svg>
+    </div>
   </div>
-  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
-    <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Active Marketplace Listings</p>
-    <p class="text-2xl font-bold text-sky-600 mt-1">{{ counts.active_listings }}</p>
-    <a href="{{ url_for('stubs.marketplace') }}" class="text-xs text-emerald-600 hover:underline mt-1 block">View listings →</a>
+
+  <div class="bg-[#151929] rounded-xl border border-gray-800 p-5 flex items-center justify-between">
+    <div>
+      <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Active Listings</p>
+      <p class="text-3xl font-bold text-sky-400 mt-1">{{ counts.active_listings }}</p>
+      <a href="{{ url_for('stubs.marketplace') }}" class="text-xs text-gray-600 hover:text-emerald-400 mt-1 block transition">View listings →</a>
+    </div>
+    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center flex-shrink-0">
+      <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+      </svg>
+    </div>
   </div>
+
 </div>
 
 {# Pending review queue #}
 {% if queue %}
-<div class="bg-amber-50 border border-amber-200 rounded-xl p-5 mb-8">
-  <h2 class="text-sm font-semibold text-amber-800 mb-3">⚠ Certification Queue — Awaiting Review</h2>
+<div class="bg-amber-500/8 border border-amber-700/40 rounded-xl p-5 mb-6">
+  <h2 class="text-sm font-semibold text-amber-300 mb-3 flex items-center gap-2">
+    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+    </svg>
+    Certification Queue — Awaiting Review
+  </h2>
   <div class="space-y-2">
     {% for q in queue %}
-    <div class="flex items-center justify-between text-sm bg-white rounded-lg px-4 py-2.5 border border-amber-100">
-      <span class="font-medium text-gray-800">{{ q.name }}</span>
+    <div class="flex items-center justify-between text-sm bg-[#151929] rounded-lg px-4 py-2.5 border border-gray-800">
+      <span class="font-medium text-gray-200">{{ q.name }}</span>
       <span class="text-gray-500">{{ q.city }}</span>
       <span class="px-2 py-0.5 rounded text-xs font-medium
-        {% if q.tier == 'gold' %}bg-yellow-100 text-yellow-800
-        {% elif q.tier == 'silver' %}bg-gray-100 text-gray-700
-        {% else %}bg-orange-100 text-orange-700{% endif %}">
+        {% if q.tier == 'gold' %}bg-yellow-500/15 text-yellow-400
+        {% elif q.tier == 'silver' %}bg-gray-500/15 text-gray-400
+        {% else %}bg-orange-500/15 text-orange-400{% endif %}">
         {{ q.tier or '—' }}
       </span>
-      <span class="text-xs text-gray-400">{{ q.submitted_at.strftime('%d %b %Y') if q.submitted_at else '—' }}</span>
-      <a href="{{ url_for('auditor.queue') }}"
-         class="text-xs text-emerald-700 font-medium hover:underline">Review →</a>
+      <span class="text-xs text-gray-600">{{ q.submitted_at.strftime('%d %b %Y') if q.submitted_at else '—' }}</span>
+      <a href="{{ url_for('auditor.queue') }}" class="text-xs text-emerald-400 font-medium hover:underline">Review →</a>
     </div>
     {% endfor %}
   </div>
 </div>
 {% endif %}
 
-{# Monthly sustainability report — 4-table join output #}
-<div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-  <div class="px-6 py-4 border-b border-gray-100">
-    <h2 class="font-semibold text-gray-800">Monthly Sustainability Report</h2>
-    <p class="text-xs text-gray-400 mt-0.5">
+{# Monthly sustainability report #}
+<div class="bg-[#151929] rounded-xl border border-gray-800 overflow-hidden">
+  <div class="px-6 py-4 border-b border-gray-800">
+    <h2 class="font-semibold text-gray-200">Monthly Sustainability Report</h2>
+    <p class="text-xs text-gray-600 mt-0.5">
       4-table join: businesses ⟶ waste_events (INNER) ⟵ processing_facilities,
       LEFT JOIN certifications, LEFT JOIN tax_credits
     </p>
   </div>
   <div class="overflow-x-auto">
     <table class="w-full text-sm">
-      <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide">
+      <thead class="bg-[#0f1222] text-xs text-gray-500 uppercase tracking-wide">
         <tr>
           <th class="px-4 py-3 text-left">Business</th>
           <th class="px-4 py-3 text-left">City</th>
@@ -87,39 +153,39 @@
           <th class="px-4 py-3 text-right">Credits (PKR)</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-gray-50">
+      <tbody class="divide-y divide-gray-800/60">
         {% for row in report %}
-        <tr class="hover:bg-gray-50 transition">
-          <td class="px-4 py-3 font-medium text-gray-900">{{ row.business_name }}</td>
-          <td class="px-4 py-3 text-gray-600">{{ row.city }}</td>
+        <tr class="hover:bg-[#1c2038] transition">
+          <td class="px-4 py-3 font-medium text-gray-200">{{ row.business_name }}</td>
+          <td class="px-4 py-3 text-gray-400">{{ row.city }}</td>
           <td class="px-4 py-3 text-gray-500 capitalize">{{ row.category.replace('_',' ') }}</td>
-          <td class="px-4 py-3 text-right text-gray-700">{{ row.total_events }}</td>
-          <td class="px-4 py-3 text-right text-gray-700">{{ '{:,.0f}'.format(row.total_tonnage_kg) }}</td>
+          <td class="px-4 py-3 text-right text-gray-300">{{ row.total_events }}</td>
+          <td class="px-4 py-3 text-right text-gray-300">{{ '{:,.0f}'.format(row.total_tonnage_kg) }}</td>
           <td class="px-4 py-3 text-right">
             <span class="font-semibold
-              {% if row.diversion_pct >= 75 %}text-emerald-700
-              {% elif row.diversion_pct >= 60 %}text-yellow-700
-              {% else %}text-red-600{% endif %}">
+              {% if row.diversion_pct >= 75 %}text-emerald-400
+              {% elif row.diversion_pct >= 60 %}text-yellow-400
+              {% else %}text-red-400{% endif %}">
               {{ row.diversion_pct }}%
             </span>
           </td>
           <td class="px-4 py-3 text-center">
             {% if row.cert_tier %}
               <span class="inline-block px-2 py-0.5 rounded text-xs font-medium
-                {% if row.cert_tier == 'gold'   %}bg-yellow-100 text-yellow-800
-                {% elif row.cert_tier == 'silver'%}bg-gray-100   text-gray-700
-                {% else                          %}bg-orange-100 text-orange-700{% endif %}">
+                {% if row.cert_tier == 'gold'    %}bg-yellow-500/15 text-yellow-400
+                {% elif row.cert_tier == 'silver' %}bg-gray-500/15   text-gray-400
+                {% else                           %}bg-orange-500/15 text-orange-400{% endif %}">
                 {{ row.cert_tier|capitalize }}
               </span>
             {% else %}
-              <span class="text-gray-300 text-xs">—</span>
+              <span class="text-gray-700 text-xs">—</span>
             {% endif %}
           </td>
-          <td class="px-4 py-3 text-right text-gray-700">
+          <td class="px-4 py-3 text-right text-gray-300">
             {% if row.total_credits_pkr > 0 %}
               PKR {{ '{:,.0f}'.format(row.total_credits_pkr) }}
             {% else %}
-              <span class="text-gray-300">—</span>
+              <span class="text-gray-700">—</span>
             {% endif %}
           </td>
         </tr>

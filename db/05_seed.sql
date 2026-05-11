@@ -310,6 +310,23 @@ INSERT INTO audit_log (table_name, operation, row_id, performed_by, performed_at
    'Erroneous credit reversed after audit finding');
 
 -- ---------------------------------------------------------------------------
+-- CITIZEN WALLET BALANCES + SEED TRANSACTIONS
+-- ---------------------------------------------------------------------------
+UPDATE users SET wallet_balance = 25000.00 WHERE email = 'citizen1@gmail.com';
+UPDATE users SET wallet_balance = 15000.00 WHERE email = 'citizen2@gmail.com';
+UPDATE users SET wallet_balance = 50000.00 WHERE email = 'citizen3@gmail.com';
+UPDATE users SET wallet_balance =  8000.00 WHERE email = 'citizen4@gmail.com';
+UPDATE users SET wallet_balance = 30000.00 WHERE email = 'citizen5@gmail.com';
+
+INSERT INTO wallet_transactions (user_id, amount, txn_type, description, created_at) VALUES
+  ((SELECT user_id FROM users WHERE email='citizen1@gmail.com'),  25000.00, 'topup', 'Initial wallet top-up', NOW() - INTERVAL '10 days'),
+  ((SELECT user_id FROM users WHERE email='citizen2@gmail.com'),  10000.00, 'topup', 'Initial wallet top-up', NOW() - INTERVAL '12 days'),
+  ((SELECT user_id FROM users WHERE email='citizen2@gmail.com'),   5000.00, 'topup', 'Top-up',               NOW() - INTERVAL '5 days'),
+  ((SELECT user_id FROM users WHERE email='citizen3@gmail.com'),  50000.00, 'topup', 'Initial wallet top-up', NOW() - INTERVAL '8 days'),
+  ((SELECT user_id FROM users WHERE email='citizen4@gmail.com'),   8000.00, 'topup', 'Initial wallet top-up', NOW() - INTERVAL '7 days'),
+  ((SELECT user_id FROM users WHERE email='citizen5@gmail.com'),  30000.00, 'topup', 'Initial wallet top-up', NOW() - INTERVAL '9 days');
+
+-- ---------------------------------------------------------------------------
 -- Re-enable trigger chain
 -- ---------------------------------------------------------------------------
 ALTER TABLE waste_events        ENABLE TRIGGER trg_waste_events_metrics;

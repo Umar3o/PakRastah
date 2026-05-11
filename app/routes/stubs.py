@@ -32,43 +32,130 @@ def food_rescue():
 
 
 # ---------------------------------------------------------------------------
-# MARKETPLACE — fully interactive for citizens, read-only for admin/auditor
+# WALLET
 # ---------------------------------------------------------------------------
 
-def _marketplace_listings(viewer_id=None):
-    return query("""
-        SELECT
-            ml.listing_id, ml.title, ml.description,
-            ml.category, ml.price_pkr, ml.quantity,
-            ml.status, ml.city, ml.listed_at,
-            ml.seller_id,
-            ml.buyer_id,
-            u.full_name  AS seller_name,
-            b.full_name  AS buyer_name
-        FROM marketplace_listings ml
-        JOIN users u ON u.user_id = ml.seller_id
-        LEFT JOIN users b ON b.user_id = ml.buyer_id
-        ORDER BY
-            CASE WHEN ml.status = 'active' THEN 0 ELSE 1 END,
-            ml.listed_at DESC
-    """, fetchall=True)
+@stubs_bp.route('/wallet')
+@login_required(roles=['citizen'])
+def wallet():
+    uid = session['user_id']
 
+    me = query('SELECT wallet_balance, full_name FROM users WHERE user_id = %s',
+               (uid,), fetchone=True)
+
+    txns = query("""
+        SELECT wt.txn_id, wt.amount, wt.txn_type, wt.description,
+               wt.created_at, ml.title AS listing_title
+        FROM wallet_transactions wt
+        LEFT JOIN marketplace_listings ml ON ml.listing_id = wt.listing_id
+        WHERE wt.user_id = %s
+        ORDER BY wt.created_at DESC
+        LIMIT 50
+    """, (uid,), fetchall=True)
+
+    return render_template('stubs/wallet.html', me=me, txns=txns)
+
+
+@stubs_bp.route('/wallet/topup', methods=['POST'])
+@login_required(roles=['citizen'])
+def wallet_topup():
+    uid = session['user_id']
+    amount_str = request.form.get('amount', '').strip()
+
+    try:
+        amount = float(amount_str)
+        if amount <= 0:
+            raise ValueError
+    except ValueError:
+        flash('Enter a valid positive amount.', 'danger')
+        return redirect(url_for('stubs.wallet'))
+
+    db = get_db()
+    cur = db.cursor()
+    cur.execute(
+        'UPDATE users SET wallet_balance = wallet_balance + %s WHERE user_id = %s RETURNING wallet_balance',
+        (amount, uid)
+    )
+    new_balance = cur.fetchone()['wallet_balance']
+    cur.execute(
+        'INSERT INTO wallet_transactions (user_id, amount, txn_type, description) VALUES (%s, %s, %s, %s)',
+        (uid, amount, 'topup', f'Wallet top-up of PKR {amount:,.0f}')
+    )
+    db.commit()
+    cur.close()
+
+    session['wallet_balance'] = float(new_balance)
+    flash(f'PKR {amount:,.0f} added. New balance: PKR {new_balance:,.2f}', 'success')
+    return redirect(url_for('stubs.wallet'))
+
+
+# ---------------------------------------------------------------------------
+# MARKETPLACE
+# ---------------------------------------------------------------------------
 
 @stubs_bp.route('/marketplace')
 @login_required(roles=['admin', 'auditor', 'citizen'])
 def marketplace():
-    uid      = session['user_id']
-    role     = session['role']
-    listings = _marketplace_listings(uid)
-    stats    = query("""
+    uid  = session['user_id']
+    role = session['role']
+
+    active_listings = query("""
+        SELECT ml.listing_id, ml.title, ml.description, ml.category,
+               ml.price_pkr, ml.quantity, ml.status, ml.city, ml.listed_at,
+               ml.seller_id, ml.buyer_id,
+               u.full_name AS seller_name
+        FROM marketplace_listings ml
+        JOIN users u ON u.user_id = ml.seller_id
+        WHERE ml.status = 'active'
+        ORDER BY ml.listed_at DESC
+    """, fetchall=True)
+
+    my_listings = []
+    my_purchases = []
+    wallet_balance = None
+
+    if role == 'citizen':
+        my_listings = query("""
+            SELECT ml.listing_id, ml.title, ml.description, ml.category,
+                   ml.price_pkr, ml.quantity, ml.status, ml.city, ml.listed_at,
+                   ml.seller_id, ml.buyer_id,
+                   b.full_name AS buyer_name
+            FROM marketplace_listings ml
+            LEFT JOIN users b ON b.user_id = ml.buyer_id
+            WHERE ml.seller_id = %s
+            ORDER BY ml.listed_at DESC
+        """, (uid,), fetchall=True)
+
+        my_purchases = query("""
+            SELECT ml.listing_id, ml.title, ml.description, ml.category,
+                   ml.price_pkr, ml.quantity, ml.status, ml.city, ml.listed_at,
+                   ml.seller_id, ml.buyer_id,
+                   u.full_name AS seller_name,
+                   wt.created_at AS bought_at
+            FROM marketplace_listings ml
+            JOIN users u ON u.user_id = ml.seller_id
+            JOIN wallet_transactions wt ON wt.listing_id = ml.listing_id AND wt.user_id = %s
+            WHERE ml.buyer_id = %s
+            ORDER BY wt.created_at DESC
+        """, (uid, uid), fetchall=True)
+
+        row = query('SELECT wallet_balance FROM users WHERE user_id = %s', (uid,), fetchone=True)
+        wallet_balance = row['wallet_balance'] if row else 0
+
+    stats = query("""
         SELECT
-            COUNT(*) FILTER (WHERE status = 'active')  AS active,
-            COUNT(*) FILTER (WHERE status = 'sold')    AS sold,
+            COUNT(*) FILTER (WHERE status = 'active') AS active,
+            COUNT(*) FILTER (WHERE status = 'sold')   AS sold,
             COALESCE(SUM(price_pkr) FILTER (WHERE status = 'active'), 0) AS active_value_pkr
         FROM marketplace_listings
     """, fetchone=True)
+
     return render_template('stubs/marketplace.html',
-                           listings=listings, stats=stats,
+                           active_listings=active_listings,
+                           my_listings=my_listings,
+                           my_purchases=my_purchases,
+                           wallet_balance=wallet_balance,
+                           stats=stats,
                            viewer_id=uid, role=role)
 
 
@@ -118,40 +205,78 @@ def buy_listing(listing_id):
     uid = session['user_id']
 
     listing = query(
-        'SELECT * FROM marketplace_listings WHERE listing_id = %s',
+        '''SELECT ml.*, u.full_name AS seller_name
+           FROM marketplace_listings ml
+           JOIN users u ON u.user_id = ml.seller_id
+           WHERE ml.listing_id = %s''',
         (listing_id,), fetchone=True
     )
 
     if not listing:
-        if request.headers.get('HX-Request'):
-            return '<p class="text-red-500 text-sm p-4">Listing not found.</p>', 404
-        flash('Listing not found.', 'danger')
-        return redirect(url_for('stubs.marketplace'))
+        return _htmx_or_flash(404, 'Listing not found.', 'danger')
 
     if listing['seller_id'] == uid:
-        if request.headers.get('HX-Request'):
-            return '<p class="text-red-500 text-sm p-4">You cannot buy your own listing.</p>', 400
-        flash('You cannot buy your own listing.', 'danger')
-        return redirect(url_for('stubs.marketplace'))
+        return _htmx_or_flash(400, 'You cannot buy your own listing.', 'danger')
 
     if listing['status'] != 'active':
-        if request.headers.get('HX-Request'):
-            return '<p class="text-gray-500 text-sm p-4">This item is no longer available.</p>', 409
-        flash('This item is no longer available.', 'warning')
-        return redirect(url_for('stubs.marketplace'))
+        return _htmx_or_flash(409, 'This item is no longer available.', 'warning')
 
-    query("""
-        UPDATE marketplace_listings
-           SET status = 'sold', buyer_id = %s
-         WHERE listing_id = %s AND status = 'active'
-    """, (uid, listing_id), commit=True)
+    price = listing['price_pkr']
+
+    db  = get_db()
+    cur = db.cursor()
+
+    # Atomic deduct — returns nothing if balance insufficient (CHECK constraint prevents negative)
+    cur.execute("""
+        UPDATE users SET wallet_balance = wallet_balance - %s
+        WHERE user_id = %s AND wallet_balance >= %s
+        RETURNING wallet_balance
+    """, (price, uid, price))
+    buyer_row = cur.fetchone()
+
+    if not buyer_row:
+        db.rollback()
+        cur.close()
+        return _htmx_or_flash(402, 'Insufficient wallet balance. Top up your wallet first.', 'danger')
+
+    new_buyer_balance = buyer_row['wallet_balance']
+
+    # Credit seller
+    cur.execute(
+        'UPDATE users SET wallet_balance = wallet_balance + %s WHERE user_id = %s',
+        (price, listing['seller_id'])
+    )
+
+    # Debit transaction for buyer
+    cur.execute("""
+        INSERT INTO wallet_transactions (user_id, amount, txn_type, listing_id, description)
+        VALUES (%s, %s, 'purchase', %s, %s)
+    """, (uid, -price, listing_id, f'Purchased: {listing["title"]}'))
+
+    # Credit transaction for seller
+    cur.execute("""
+        INSERT INTO wallet_transactions (user_id, amount, txn_type, listing_id, description)
+        VALUES (%s, %s, 'sale', %s, %s)
+    """, (listing['seller_id'], price, listing_id, f'Sold: {listing["title"]}'))
+
+    # Mark sold
+    cur.execute("""
+        UPDATE marketplace_listings SET status = 'sold', buyer_id = %s
+        WHERE listing_id = %s AND status = 'active'
+    """, (uid, listing_id))
+
+    db.commit()
+    cur.close()
+
+    session['wallet_balance'] = float(new_buyer_balance)
 
     if request.headers.get('HX-Request'):
         return render_template('stubs/_listing_bought.html',
                                listing=listing,
-                               buyer_name=session['full_name'])
+                               buyer_name=session['full_name'],
+                               new_balance=new_buyer_balance)
 
-    flash(f'You purchased "{listing["title"]}"!', 'success')
+    flash(f'Purchased "{listing["title"]}"! PKR {price:,.0f} deducted.', 'success')
     return redirect(url_for('stubs.marketplace'))
 
 
@@ -165,20 +290,26 @@ def remove_listing(listing_id):
         (listing_id, uid), fetchone=True
     )
 
-    if not listing:
-        flash('Listing not found or you do not own it.', 'danger')
+    if not listing or listing['status'] != 'active':
+        flash('Listing not found or already inactive.', 'danger')
         return redirect(url_for('stubs.marketplace'))
 
-    if listing['status'] != 'active':
-        flash('Only active listings can be removed.', 'warning')
-        return redirect(url_for('stubs.marketplace'))
-
-    query("""
-        UPDATE marketplace_listings SET status = 'removed' WHERE listing_id = %s
-    """, (listing_id,), commit=True)
+    query('UPDATE marketplace_listings SET status = %s WHERE listing_id = %s',
+          ('removed', listing_id), commit=True)
 
     if request.headers.get('HX-Request'):
         return render_template('stubs/_listing_removed.html', listing=listing)
 
     flash('Listing removed.', 'info')
+    return redirect(url_for('stubs.marketplace'))
+
+
+def _htmx_or_flash(status, message, category):
+    if request.headers.get('HX-Request'):
+        colour = 'red' if category == 'danger' else ('yellow' if category == 'warning' else 'blue')
+        # Return 200 so HTMX actually swaps the error into the target element;
+        # non-2xx responses are silently ignored by HTMX 1.x by default.
+        return (f'<div class="col-span-3 p-4 rounded-lg bg-{colour}-50 border border-{colour}-200 '
+                f'text-{colour}-700 text-sm">{message}</div>'), 200
+    flash(message, category)
     return redirect(url_for('stubs.marketplace'))

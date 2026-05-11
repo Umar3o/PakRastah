@@ -6,15 +6,16 @@
 -- ---------------------------------------------------------------------------
 
 CREATE TABLE users (
-    user_id       SERIAL PRIMARY KEY,
-    email         VARCHAR(255) NOT NULL,
-    password_hash VARCHAR(255) NOT NULL DEFAULT 'PLACEHOLDER',
-    role          VARCHAR(30)  NOT NULL
-                    CHECK (role IN ('admin','business','facility','auditor','developer',
-                                    'charity','eatery','citizen')),
-    full_name     VARCHAR(255) NOT NULL,
-    phone         VARCHAR(20),
-    created_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    user_id        SERIAL PRIMARY KEY,
+    email          VARCHAR(255)  NOT NULL,
+    password_hash  VARCHAR(255)  NOT NULL DEFAULT 'PLACEHOLDER',
+    role           VARCHAR(30)   NOT NULL
+                     CHECK (role IN ('admin','business','facility','auditor','developer',
+                                     'charity','eatery','citizen')),
+    full_name      VARCHAR(255)  NOT NULL,
+    phone          VARCHAR(20),
+    wallet_balance NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (wallet_balance >= 0),
+    created_at     TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
     CONSTRAINT users_email_unique UNIQUE (email)
 );
 
@@ -190,4 +191,19 @@ CREATE TABLE marketplace_listings (
                   CHECK (status IN ('active','sold','removed')),
     city        VARCHAR(100),
     listed_at   TIMESTAMPTZ   NOT NULL DEFAULT NOW()
+);
+
+-- ---------------------------------------------------------------------------
+-- WALLET TRANSACTIONS  (ledger of all balance movements per user)
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE wallet_transactions (
+    txn_id      SERIAL PRIMARY KEY,
+    user_id     INTEGER       NOT NULL REFERENCES users(user_id) ON DELETE RESTRICT,
+    amount      NUMERIC(12,2) NOT NULL,
+    txn_type    VARCHAR(20)   NOT NULL
+                  CHECK (txn_type IN ('topup','purchase','sale','refund')),
+    listing_id  INTEGER                REFERENCES marketplace_listings(listing_id) ON DELETE SET NULL,
+    description TEXT          NOT NULL,
+    created_at  TIMESTAMPTZ   NOT NULL DEFAULT NOW()
 );
